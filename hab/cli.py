@@ -1,4 +1,5 @@
 import logging
+import os
 import re
 import sys
 import traceback
@@ -387,8 +388,15 @@ class SharedSettings(object):
 
     @site_paths.setter
     def site_paths(self, value):
-        # Ensure the paths are converted to Path objects.
-        self._site_paths = [Path(p) for p in value]
+        # Each value may contain multiple paths separated by os.pathsep, like
+        # HAB_PATHS. Expand env vars before resolving so they aren't made
+        # relative to the cwd.
+        self._site_paths = [
+            Path(os.path.expandvars(path)).expanduser().resolve()
+            for paths in value
+            for path in str(paths).split(os.pathsep)
+            if path
+        ]
 
 
 class SiteCommandLoader(click.Group):
@@ -462,11 +470,12 @@ _verbose_errors = False
     # include commands defined by plugins.
     is_eager=True,
     multiple=True,
-    # TODO: Implement a custom type that handles pathsep and respects env vars
-    type=click.Path(file_okay=True, resolve_path=True),
-    help="One or more site json files to load settings from. Uses the env var "
+    # Note: Paths are split on os.pathsep and resolved by SharedSettings.site_paths
+    type=click.Path(file_okay=True),
+    help="One or more site json files to load settings from. Each value can "
+    f"contain multiple paths separated by `{os.pathsep}`. Uses the env var "
     "`HAB_PATHS` if not passed. The values in each file are merged into a single "
-    "dict with the right most value of any given configuration option being used.",
+    "dict with the left most value of any given configuration option being used.",
 )
 @click.option(
     "-v",

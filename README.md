@@ -461,7 +461,12 @@ that follow that rule and links to details:
 
 Hab uses the `HAB_PATHS` environment variable to point to one or more site
 configuration files. If the `--site` option is passed to the cli, it is used instead of
-the environment variable.
+the environment variable. Like `HAB_PATHS`, each `--site` value can contain multiple
+paths separated by the os path separator (`;` on windows, `:` elsewhere). This makes
+it easy to add a site file in front of your existing `HAB_PATHS`:
+```powershell
+hab --site "c:\path\to\site_test.json;$env:HAB_PATHS" dump -t s
+```
 
 Each of the file paths specified are read and merged into a single site configuration
 dictionary hab uses. When using multiple site json files here are some general
