@@ -464,8 +464,8 @@ configuration files. If the `--site` option is passed to the cli, it is used ins
 the environment variable. Like `HAB_PATHS`, each `--site` value can contain multiple
 paths separated by the os path separator (`;` on windows, `:` elsewhere). This makes
 it easy to add a site file in front of your existing `HAB_PATHS`:
-```powershell
-hab --site "c:\path\to\site_test.json;$env:HAB_PATHS" dump -t s
+```batch
+hab --site "c:\path\to\site_test.json;%HAB_PATHS%" dump -t s
 ```
 
 Each of the file paths specified are read and merged into a single site configuration
