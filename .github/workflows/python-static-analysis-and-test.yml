@@ -53,22 +53,29 @@ jobs:
       matrix:
         # Test if using native json or pyjson5 for json parsing
         pkg_mods: ['json', 'json5', 's3']
-        os: ['ubuntu-latest', 'windows-latest']
-        python: ['3.8', '3.9', '3.10', '3.11', '3.12', '3.13']
-        # Works around the depreciation of python 3.6 for ubuntu
+        os: ['ubuntu', 'windows']
+        python: ['3.7', '3.8', '3.9', '3.10', '3.11', '3.12', '3.13']
+        # Map each os to the runner image used. `include` entries add the
+        # `runner` key to every matching combination, and later entries
+        # override it. Older python versions are not available on
+        # ubuntu-latest so pin them to the last ubuntu image that has them.
         # https://github.com/actions/setup-python/issues/544
         include:
-          - pkg_mods: 'json'
-            os: 'ubuntu-22.04'
+          - os: 'ubuntu'
+            runner: 'ubuntu-latest'
+          - os: 'windows'
+            runner: 'windows-latest'
+          - os: 'ubuntu'
             python: '3.7'
-          - pkg_mods: 'json5'
-            os: 'ubuntu-22.04'
-            python: '3.7'
-          - pkg_mods: 's3'
-            os: 'ubuntu-22.04'
-            python: '3.7'
+            runner: 'ubuntu-22.04'
+          - os: 'ubuntu'
+            python: '3.8'
+            runner: 'ubuntu-24.04'
+          - os: 'ubuntu'
+            python: '3.9'
+            runner: 'ubuntu-24.04'
 
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runner }}
 
     steps:
       - name: Checkout code
