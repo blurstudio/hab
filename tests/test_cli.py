@@ -31,12 +31,15 @@ def test_cli_site_pathsep(config_root):
 
 def test_cli_multi_site_pathsep(config_root):
     """Test that multiple sites get combined with multiple paths in-order"""
-    sites = [
-        i
-        for i in config_root.iterdir()
-        if i.name.startswith("site") and i.suffix == ".json"
+    site_names = [
+        "site_env.json",
+        "site_env_direct.json",
+        "site_main.json",
+        "site_os_specific.json",
+        "site_override.json",
     ]
-    assert len(sites) >= 5  # need at least 5 existing paths for testing
+    sites = [config_root / n for n in site_names]
+    assert all(s.exists() for s in sites), "Test site files are missing"
 
     # fmt: off
     result = CliRunner().invoke(
