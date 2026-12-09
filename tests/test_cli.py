@@ -1,9 +1,13 @@
 import os
+import subprocess
+import sys
 from pathlib import Path
 
+import pytest
 from click.testing import CliRunner
 
 from hab.cli import SharedSettings, _cli
+from hab.parsers import Config
 
 
 def test_site_paths_pathsep():
@@ -59,3 +63,42 @@ def test_cli_multi_site_pathsep(config_root):
     # Those indexes should be in order
     indexes = [output.index(str(p.resolve())) for p in sites]
     assert indexes == sorted(indexes)
+
+
+DEVNULL_STDIO = {
+    "stdin": subprocess.DEVNULL,
+    "stdout": subprocess.DEVNULL,
+    "stderr": subprocess.DEVNULL,
+}
+
+
+@pytest.mark.parametrize(
+    "exe,blocking,stdio",
+    (
+        # Console python waits, and the alias inherits the host shell's streams.
+        ("python.exe", True, {"stdout": None, "stderr": None}),
+        # pythonw and habw exit right away, so a pipe would be left with no reader.
+        ("pythonw.exe", False, DEVNULL_STDIO),
+        ("habw.exe", False, DEVNULL_STDIO),
+    ),
+)
+def test_cli_launch_stdio(monkeypatch, habcached_site_file, exe, blocking, stdio):
+    """`hab launch` without --script-dir only gives a non-blocking alias DEVNULL."""
+    calls = []
+
+    class Proc:
+        returncode = 0
+
+    def launch(self, alias_name, args=None, blocking=False, **kwargs):
+        calls.append((alias_name, blocking, kwargs))
+        return Proc()
+
+    monkeypatch.setattr(Config, "launch", launch)
+    monkeypatch.setattr(sys, "executable", str(Path(sys.executable).with_name(exe)))
+
+    result = CliRunner().invoke(
+        _cli,
+        ["--site", str(habcached_site_file), "launch", "app/aliased/mod", "global"],
+    )
+    assert result.exit_code == 0, result.output
+    assert calls == [("global", blocking, stdio)]
