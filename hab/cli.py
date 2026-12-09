@@ -1,6 +1,7 @@
 import logging
 import os
 import re
+import subprocess
 import sys
 import traceback
 from datetime import datetime
@@ -321,7 +322,13 @@ class SharedSettings(object):
             # to keep this python instance open while the alias is running. Only block
             # if using the console version of python.
             blocking = not sys.executable.endswith("w.exe")
-            if blocking:
+            if not blocking:
+                # hab exits right away, so nothing would read a pipe. Writes to a
+                # dead pipe break the alias's prints, excepthooks and child processes.
+                kwargs["stdin"] = subprocess.DEVNULL
+                kwargs["stderr"] = subprocess.DEVNULL
+                kwargs["stdout"] = subprocess.DEVNULL
+            else:
                 # When blocking, don't let the launcher redirect stdout/stderr so the
                 # host shell can receive the output of this program in real time.
                 # Note: This leaves the hab process running for the duration of
